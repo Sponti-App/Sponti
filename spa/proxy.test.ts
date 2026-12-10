@@ -67,6 +67,47 @@ describe("proxy (#467)", () => {
   })
 })
 
+describe("proxy password gate", () => {
+  const withAuth = (url: string, auth?: string) =>
+    new NextRequest(url, {
+      headers: auth
+        ? { authorization: `Basic ${Buffer.from(auth).toString("base64")}` }
+        : {},
+    })
+  const configure = () => {
+    vi.stubEnv("SITE_PASSWORD", "s3cret:x")
+    vi.stubEnv("SITE_PASSWORD_HOSTS", "sponti.fun,app.sponti.fun")
+  }
+
+  it("is off without the env", () => {
+    vi.stubEnv("SITE_PASSWORD", "")
+    vi.stubEnv("SITE_PASSWORD_HOSTS", "sponti.fun")
+    expect(proxy(withAuth("https://sponti.fun/")).status).not.toBe(401)
+  })
+
+  it("asks for the password on a listed host", () => {
+    configure()
+    const response = proxy(withAuth("https://app.sponti.fun/map"))
+    expect(response.status).toBe(401)
+    expect(response.headers.get("www-authenticate")).toContain("Basic")
+    expect(proxy(withAuth("https://sponti.fun/", "me:wrong")).status).toBe(401)
+  })
+
+  it("lets the right password through, any username", () => {
+    configure()
+    const response = proxy(
+      withAuth("https://app.sponti.fun/", "anyone:s3cret:x")
+    )
+    expect(response.status).not.toBe(401)
+  })
+
+  it("leaves other hosts open", () => {
+    configure()
+    const response = proxy(withAuth("https://sponti-flame.vercel.app/"))
+    expect(response.status).not.toBe(401)
+  })
+})
+
 describe("proxy matcher", () => {
   const matches = (url: string) =>
     unstable_doesMiddlewareMatch({ config, nextConfig: {}, url })
