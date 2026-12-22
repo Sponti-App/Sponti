@@ -7,3 +7,10 @@
 	encode gzip
 	reverse_proxy auth:3001
 }
+
+# sponti-plan (private Telegram app, its own repo): a container on this
+# compose network, started from /opt/sponti-plan/deploy.
+{$PLAN_HOST} {
+	encode gzip
+	reverse_proxy plan:3000
+}

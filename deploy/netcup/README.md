@@ -6,12 +6,13 @@
 | --- | --- | --- |
 | api | https://api.sponti.fun | 4000 |
 | auth-server | https://auth.sponti.fun | 3001 |
+| sponti-plan (own repo, own compose project) | https://plan.sponti.fun | 3000 |
 
 The hosts are A records at the domain registrar (Infomaniak) pointing at the server IP. Caddy gets the certificates itself. To move a host, change `API_HOST`/`AUTH_HOST` in `.env`, run `deploy.sh`, and update `NEXT_PUBLIC_API_BASE_URL`/`NEXT_PUBLIC_AUTH_BASE_URL` on Vercel.
 
 ## Files on the server (`/opt/sponti/deploy/netcup/`, never in git)
 
-- `.env`: `API_HOST`, `AUTH_HOST`, `DEPLOY_BRANCH` (from `env.example`)
+- `.env`: `API_HOST`, `AUTH_HOST`, `PLAN_HOST`, `DEPLOY_BRANCH` (from `env.example`). Set `PLAN_HOST` before deploying a version whose Caddyfile has it, or the deploy stops at `docker compose build` (the running services stay up).
 - `api.env`, `auth.env`: secrets (from `api.env.example` / `auth.env.example`), mode 600
 
 ## First-time setup

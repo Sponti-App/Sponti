@@ -20,6 +20,7 @@ services:
     environment:
       API_HOST: ${API_HOST:?set API_HOST in .env}
       AUTH_HOST: ${AUTH_HOST:?set AUTH_HOST in .env}
+      PLAN_HOST: ${PLAN_HOST:?set PLAN_HOST in .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
