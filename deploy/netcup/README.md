@@ -46,6 +46,38 @@ This pulls `DEPLOY_BRANCH`, rebuilds both images and restarts only what changed.
 
 Hiding a harmful flare and suspending an account: [MODERATION.md](MODERATION.md) (#542).
 
+## Server watch: logins and changes
+
+`server-watch.sh` tells you when someone gets in. It only reads; it never blocks or repairs anything.
+
+| what | how fast | where it goes |
+| --- | --- | --- |
+| an SSH login (once an hour per user, IP and key) | at once | push to your phone, through [ntfy](https://ntfy.sh) |
+| a new or changed user, password, SSH key, sudo rule, cron job, systemd service, program in `/usr/local`, or open port | within 10 minutes | push |
+| disk over 85%, a failed service, an unhealthy container, high load for 15 minutes | within 10 minutes | email from [healthchecks.io](https://healthchecks.io) |
+| the server is off, or the watch was stopped | 30 minutes | email from healthchecks.io |
+
+A push names what changed, never what is in it. It does carry the IP address of whoever logged in, and passes through ntfy.sh.
+
+**It is not part of `deploy.sh`:** it changes the host, not the app. To switch it on, once, or to update it after the script changed (then only step 3's first command):
+
+1. In the ntfy app, subscribe to a topic nobody can guess: `echo "sponti-$(openssl rand -hex 12)"` makes one. Anyone who knows the name can read it.
+2. At healthchecks.io, add a check: period 10 minutes, grace 20 minutes. Copy its ping URL.
+3. On the server, as root, after the deploy that brings the script:
+
+   ```sh
+   bash /opt/sponti/deploy/netcup/server-watch.sh install
+   server-watch setup
+   ```
+
+   Setup lists the keys that can log in and asks for one to leave out. Give it the fingerprint of the GitHub deploy key, or every automatic deploy sends a push. That key can only run `deploy.sh`, so it can't open a shell.
+
+Everyone who logs in to this server should know that their login, with its IP address, is pushed to whoever holds the topic.
+
+Your own changes are reported too. A push you can explain is the watch working. One you can't explain: shut the server down in the netcup panel first, then look.
+
+Logs: `journalctl -u server-watch-logins -u server-watch-check`. The test runs anywhere: `bash deploy/netcup/server-watch.test.sh`.
+
 ## Logs
 
 `api`, `auth` and `caddy` log to the host's journald (`logging.driver: journald` in `docker-compose.yml`), each with a tag: `sponti-api`, `sponti-auth`, `sponti-caddy`. The privacy note promises that technical logs (IP address, time, requested path) are deleted after 14 days at the latest, so the host's journald is set to keep 14 days. Caddy writes no access log; its own startup and error output is what lands in `sponti-caddy`.
